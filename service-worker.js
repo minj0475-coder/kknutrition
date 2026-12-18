@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kknutrition-pwa-v297';
+const CACHE_NAME = 'kknutrition-pwa-v298';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,7 @@ const CORE_ASSETS = [
   './assets/bookmarks.js?v=20261112_029',
   './assets/xlsx-style.bundle.js',
   './assets/allergy.js?v=20260828_002',
-  './assets/site.js?v=20260923_001',
+  './assets/site.js?v=20261218_001',
   './assets/tv-sync.js?v=20260908_001',
   './assets/images/home-kkul-hero-display.webp',
   './assets/images/kkul-face-logo-small.png?v=1',

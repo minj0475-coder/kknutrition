@@ -771,8 +771,8 @@ function setupMealCommittee() {
   };
 
   editBtn.addEventListener("click", async () => {
-    if (typeof window.toggleTodayMenuWritingEditMode === "function") {
-      await window.toggleTodayMenuWritingEditMode();
+    if (typeof window.toggleWritingSectionEditMode === "function") {
+      await window.toggleWritingSectionEditMode(() => isEditing, enterEditMode, saveEditMode);
       return;
     }
     if (!isEditing) enterEditMode();
@@ -1667,8 +1667,8 @@ function setupMessageTemplates() {
     });
   }
   templateEditBtn.addEventListener("click", async () => {
-    if (typeof window.toggleTodayMenuWritingEditMode === "function") {
-      window.toggleTodayMenuWritingEditMode();
+    if (typeof window.toggleWritingSectionEditMode === "function") {
+      await window.toggleWritingSectionEditMode(() => templateEditMode, enterTemplateEditMode, saveTemplateEditMode);
       return;
     }
     if (!templateEditMode) enterTemplateEditMode();
@@ -1788,7 +1788,13 @@ function setupWorkNotes() {
     if (!workNoteEditMode) {
       workNoteEditMode = true;
       syncWorkNoteEditControls();
+      const focusScrollX = window.scrollX || window.pageXOffset || 0;
+      const focusScrollY = window.scrollY || window.pageYOffset || 0;
       bodyInput.focus({ preventScroll: true });
+      // iOS Safari may ignore preventScroll; put the view back where the user was.
+      if (Math.abs((window.scrollX || 0) - focusScrollX) > 0.5 || Math.abs((window.scrollY || 0) - focusScrollY) > 0.5) {
+        kknScrollToInstant(focusScrollX, focusScrollY);
+      }
       setStatus("\uC218\uC815 \uBAA8\uB4DC\uC785\uB2C8\uB2E4.");
     }
   };
@@ -1923,8 +1929,8 @@ function setupWorkNotes() {
     });
   }
   workNoteEditBtn.addEventListener("click", async () => {
-    if (typeof window.toggleTodayMenuWritingEditMode === "function") {
-      window.toggleTodayMenuWritingEditMode();
+    if (typeof window.toggleWritingSectionEditMode === "function") {
+      await window.toggleWritingSectionEditMode(() => workNoteEditMode, enterWorkNoteEditMode, saveWorkNoteEditMode);
       return;
     }
     if (!workNoteEditMode) enterWorkNoteEditMode();
@@ -1947,10 +1953,54 @@ function setupWorkNotes() {
   render();
 }
 
+function kknScrollToInstant(left, top) {
+  const root = document.documentElement;
+  const previousBehavior = root.style.scrollBehavior;
+  root.style.scrollBehavior = "auto";
+  try {
+    window.scrollTo({ left, top, behavior: "instant" });
+  } catch (error) {
+    window.scrollTo(left, top);
+  }
+  root.style.scrollBehavior = previousBehavior;
+}
+
+window.toggleWritingSectionEditMode = async function toggleWritingSectionEditMode(isEditing, enterEditMode, saveEditMode) {
+  const startX = window.scrollX || window.pageXOffset || 0;
+  const startY = window.scrollY || window.pageYOffset || 0;
+  const restoreScroll = () => {
+    if (Math.abs((window.scrollX || 0) - startX) > 0.5 || Math.abs((window.scrollY || 0) - startY) > 0.5) {
+      kknScrollToInstant(startX, startY);
+    }
+  };
+  if (typeof isEditing === "function" && isEditing()) {
+    await saveEditMode();
+  } else if (typeof enterEditMode === "function") {
+    enterEditMode();
+  }
+  restoreScroll();
+  window.requestAnimationFrame(() => {
+    restoreScroll();
+    window.requestAnimationFrame(restoreScroll);
+  });
+  window.setTimeout(restoreScroll, 60);
+  window.setTimeout(restoreScroll, 240);
+};
+
 window.toggleTodayMenuWritingEditMode = async function toggleTodayMenuWritingEditMode() {
   const scrollPosition = { x: window.scrollX, y: window.scrollY };
   const restoreScrollPosition = () => {
-    window.requestAnimationFrame(() => window.scrollTo(scrollPosition.x, scrollPosition.y));
+    const restore = () => {
+      if (Math.abs((window.scrollX || 0) - scrollPosition.x) > 0.5 || Math.abs((window.scrollY || 0) - scrollPosition.y) > 0.5) {
+        kknScrollToInstant(scrollPosition.x, scrollPosition.y);
+      }
+    };
+    restore();
+    window.requestAnimationFrame(() => {
+      restore();
+      window.requestAnimationFrame(restore);
+    });
+    window.setTimeout(restore, 60);
   };
   const committeeEditing = typeof window.isMealCommitteeEditMode === "function" && window.isMealCommitteeEditMode();
   const workEditing = typeof window.isWorkNoteEditMode === "function" && window.isWorkNoteEditMode();
